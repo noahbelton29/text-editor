@@ -1,20 +1,25 @@
-use std::io;
-use std::io::Read;
+use std::io::{self, Read as _};
 use crossterm::terminal::{disable_raw_mode, enable_raw_mode};
 
-fn main() {
-    enable_raw_mode().unwrap();
-    for b in io::stdin().bytes() {
-        let b = b.unwrap();
-        let chr = b as char;
-        if chr.is_control() {
-            println!("Binary: {0:08b} ASCII: {0:#03} \r", b)
+fn main() -> io::Result<()> {
+    enable_raw_mode()?;
+    for byte_result in io::stdin().bytes() {
+        let byte = byte_result?;
+        let character = char::from(byte);
+
+        if character.is_control() {
+            println!("Binary: {byte:08b} ASCII: {byte:#03}");
         } else {
-            println!("Binary: {0:08b} ASCII: {0:#03} Character: {1:#?}\r", b, chr)
+            println!(
+                "Binary: {byte:02x} ASCII: {character:#03} Character: {character}",
+            );
         }
-        if chr.to_ascii_lowercase() == 'q' {
-            disable_raw_mode().unwrap();
+
+        if byte.eq_ignore_ascii_case(&b'q') {
             break;
         }
     }
+
+    disable_raw_mode()?;
+    Ok(())
 }
